@@ -103,11 +103,18 @@ const columns = computed(() => [
   { key: 'open', label: t('students.documents.columns.open'), align: 'right' as const },
 ])
 
-/** Which required types this student still has no document for. */
+/**
+ * Which required types this student still has no document for. A type counts
+ * when a whole file has it, or when the AI found it inside a scanned folder —
+ * right away, before a reviewer confirms it.
+ */
 const requirementRows = computed(() =>
   props.requiredDocumentTypes.map((type) => ({
     ...type,
-    satisfied: props.documents.some((document) => document.documentTypeId === type.id),
+    satisfied: props.documents.some(
+      (document) =>
+        document.documentTypeId === type.id || document.containedDocumentTypeIds.includes(type.id),
+    ),
   })),
 )
 </script>

@@ -44,6 +44,8 @@ interface StudentDocumentResource {
   student_id: string
   document_type_id: string | null
   document_type?: { id: string; name: string } | null
+  /** Types of the documents the AI found inside a scanned folder (student detail only). */
+  contained_document_type_ids?: string[]
   file_number: string | null
   file_status: string | null
   notes: string | null
@@ -139,6 +141,7 @@ function fromDocument(resource: StudentDocumentResource): StudentDocumentSummary
     fileStatus: toFileStatus(resource.file_status),
     documentTypeId: resource.document_type_id ?? null,
     documentTypeName: resource.document_type?.name ?? null,
+    containedDocumentTypeIds: resource.contained_document_type_ids ?? [],
     // Media Library returns an empty string when the collection is empty.
     fileUrl: resource.file_url ? resource.file_url : null,
     fileName: resource.file_name ?? null,
