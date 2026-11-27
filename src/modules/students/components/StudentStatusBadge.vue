@@ -23,6 +23,8 @@ const tone = computed(() => {
       return 'bg-highlight text-primary-dark'
     case 'withdrawn':
       return 'bg-danger/10 text-danger'
+    case 'suspended':
+      return 'bg-warning/20 text-text-primary'
     default:
       return 'bg-inactive-bg text-inactive-text'
   }

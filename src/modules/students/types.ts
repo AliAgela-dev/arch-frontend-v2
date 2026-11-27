@@ -12,6 +12,7 @@ export const STUDENT_STATUSES = [
   'graduated',
   'transferred',
   'withdrawn',
+  'suspended',
 ] as const
 
 export type StudentStatus = (typeof STUDENT_STATUSES)[number]

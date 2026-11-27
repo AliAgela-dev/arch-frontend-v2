@@ -1264,7 +1264,35 @@
       "saved": "Nothing to save | 1 correction saved | {count} corrections saved",
       "verified": "Document verified"
     },
-    "writeUnavailable": "Saving is unavailable: the API does not send this document’s refinement id yet, so corrections cannot be addressed to it."
+    "writeUnavailable": "Saving is unavailable: the API does not send this document’s refinement id yet, so corrections cannot be addressed to it.",
+    "ai": {
+      "title": "AI findings",
+      "noConcerns": "The AI flagged nothing to check.",
+      "status": "Status found in the documents",
+      "statuses": {
+        "active": "Active",
+        "suspended": "Suspended",
+        "withdrawn": "Withdrawn",
+        "graduated": "Graduated"
+      },
+      "facultyTransfer": "Faculty transfer",
+      "dated": "Dated {date}",
+      "approved": "Approved",
+      "notApproved": "Not approved",
+      "approvalUnknown": "Approval not stated",
+      "unknown": "Unknown",
+      "previousUniversity": "Came from another university",
+      "credited": "Courses credited",
+      "notCredited": "Courses not credited",
+      "numberSourceLabel": "Student number",
+      "numberFromFileName": "Taken from the scan’s file name",
+      "uploadScope": "Upload",
+      "scopes": {
+        "full_folder": "Whole folder",
+        "partial": "Part of a folder"
+      },
+      "statusNotInUpload": "Not shown in this upload"
+    }
   },
   "search": {
     "title": "Archive Search",
@@ -1660,7 +1688,8 @@
       "active": "Active",
       "graduated": "Graduated",
       "transferred": "Transferred",
-      "withdrawn": "Withdrawn"
+      "withdrawn": "Withdrawn",
+      "suspended": "Suspended"
     },
     "location": {
       "in_location": "In the archive",
