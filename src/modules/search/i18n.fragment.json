@@ -35,7 +35,8 @@
         "active": "Active",
         "graduated": "Graduated",
         "transferred": "Transferred",
-        "withdrawn": "Withdrawn"
+        "withdrawn": "Withdrawn",
+        "suspended": "Suspended"
       },
       "mode": {
         "semantic": "Semantic search",
@@ -44,7 +45,11 @@
         "keywordHint": "Semantic search is unavailable, so these results come from an exact-word match — expect to miss documents that phrase things differently.",
         "whyLabel": "Why?",
         "hideReason": "Hide details",
-        "reasonLabel": "Reason reported by the server"
+        "reasonLabel": "Reason reported by the server",
+        "studentNumber": "Student number",
+        "studentNumberHint": "Exact match on the student number: these are that student’s documents.",
+        "filtered": "Exact filters",
+        "filteredHint": "The question named a year, faculty or status, so it was answered by filtering on what the AI extracted from each folder — not by meaning."
       },
       "results": {
         "summary": "Matching pages: {results} · Documents: {documents}",
@@ -58,7 +63,8 @@
         "match": "{percent}% match",
         "rank": "Relevance {score}",
         "showMore": "Show {count} more page | Show {count} more pages",
-        "showLess": "Show fewer pages"
+        "showLess": "Show fewer pages",
+        "exactNumber": "Exact match"
       },
       "empty": {
         "title": "No matches",
@@ -72,6 +78,26 @@
         "title": "Search failed",
         "description": "The search could not be completed. Please try again.",
         "retry": "Try again"
+      },
+      "parsed": {
+        "label": "Read as:",
+        "year": "Year: {year}",
+        "faculty": "Faculty: {faculty}",
+        "status": "Status: {status}",
+        "remove": "Remove filter “{filter}”",
+        "remainder": "and searched by meaning for"
+      },
+      "students": {
+        "summary": "{count} student | {count} students",
+        "aiStatus": "{status} (read by AI)",
+        "academicYear": "Academic year {year}",
+        "enrollmentYear": "Enrolled {year}",
+        "fromRecord": "Matched on the student record",
+        "evidence": {
+          "academic_year": "Year on page {page}",
+          "student_status": "Status on page {page}",
+          "faculty": "Faculty on page {page}"
+        }
       }
     }
   },
@@ -111,7 +137,8 @@
         "active": "مستمر",
         "graduated": "متخرج",
         "transferred": "منقول",
-        "withdrawn": "منسحب"
+        "withdrawn": "منسحب",
+        "suspended": "موقوف قيده"
       },
       "mode": {
         "semantic": "بحث دلالي",
@@ -120,7 +147,11 @@
         "keywordHint": "البحث الدلالي غير متاح، لذلك جاءت هذه النتائج من مطابقة حرفية للكلمات — قد تفوتك مستندات صيغت بألفاظ مختلفة.",
         "whyLabel": "لماذا؟",
         "hideReason": "إخفاء التفاصيل",
-        "reasonLabel": "السبب كما أبلغ عنه الخادم"
+        "reasonLabel": "السبب كما أبلغ عنه الخادم",
+        "studentNumber": "رقم الطالب",
+        "studentNumberHint": "مطابقة تامة لرقم الطالب: هذه مستندات هذا الطالب.",
+        "filtered": "تصفية دقيقة",
+        "filteredHint": "ذكر السؤال سنة أو كلية أو حالة، فكانت الإجابة بالتصفية على ما استخرجه الذكاء الاصطناعي من كل ملف، لا بالبحث بالمعنى."
       },
       "results": {
         "summary": "الصفحات المطابقة: {results} · المستندات: {documents}",
@@ -134,7 +165,8 @@
         "match": "تطابق {percent}%",
         "rank": "درجة الصلة {score}",
         "showMore": "لا صفحات إضافية | عرض صفحة إضافية واحدة | عرض صفحتين إضافيتين | عرض {count} صفحات إضافية | عرض {count} صفحةً إضافية | عرض {count} صفحة إضافية",
-        "showLess": "إخفاء الصفحات الإضافية"
+        "showLess": "إخفاء الصفحات الإضافية",
+        "exactNumber": "مطابقة تامة"
       },
       "empty": {
         "title": "لا توجد نتائج",
@@ -148,6 +180,26 @@
         "title": "تعذّر تنفيذ البحث",
         "description": "تعذّر إكمال البحث. يُرجى المحاولة مرة أخرى.",
         "retry": "إعادة المحاولة"
+      },
+      "parsed": {
+        "label": "فُهم كالتالي:",
+        "year": "السنة: {year}",
+        "faculty": "الكلية: {faculty}",
+        "status": "الحالة: {status}",
+        "remove": "إزالة عامل التصفية «{filter}»",
+        "remainder": "مع البحث بالمعنى عن"
+      },
+      "students": {
+        "summary": "لا طلاب | طالب واحد | طالبان | {count} طلاب | {count} طالبًا | {count} طالب",
+        "aiStatus": "{status} (قراءة الذكاء الاصطناعي)",
+        "academicYear": "العام الدراسي {year}",
+        "enrollmentYear": "سنة القيد {year}",
+        "fromRecord": "مطابق من سجل الطالب",
+        "evidence": {
+          "academic_year": "السنة في الصفحة {page}",
+          "student_status": "الحالة في الصفحة {page}",
+          "faculty": "الكلية في الصفحة {page}"
+        }
       }
     }
   }

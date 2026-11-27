@@ -1,12 +1,17 @@
 import { http } from '@/app/plugins/axios'
 import { API_ENDPOINTS } from '@/app/config/api'
+import { STUDENT_STATUSES } from '../types'
 import type {
   LookupOption,
+  ParsedFilterKey,
+  ParsedFilters,
   SearchMeta,
   SearchMode,
   SearchQueryInput,
   SearchResponse,
   SearchResult,
+  StudentMatch,
+  StudentStatus,
 } from '../types'
 
 /**
@@ -82,16 +87,40 @@ interface SearchResultResource {
   similarity_score: number
 }
 
+/** `ParsedSearchQuery::toArray()` — what the backend read out of the query. */
+interface ParsedFiltersResource {
+  academic_year: { from: number; to: number | null } | null
+  faculty: { id: number; name: string | null } | null
+  student_status: string | null
+  remainder: string | null
+}
+
 /** The `additional(['meta' => …])` block on the search response. */
 interface SearchMetaResource {
   search_mode: string
   query: string
   total_results: number
   fallback_reason: string | null
+  parsed_filters?: ParsedFiltersResource | null
+}
+
+/** `AppHttpResourcesPipelineStudentMatchResource`. */
+interface StudentMatchResource {
+  student_id: string
+  student_name: string | null
+  student_number: string | null
+  student_status: string | null
+  ai_student_status: string | null
+  faculty_name: string | null
+  enrollment_year: number | null
+  academic_year: string | null
+  evidence: { student_document_id: string; page_number: number; reason: string } | null
 }
 
 interface SearchResponseBody {
   data: SearchResultResource[]
+  /** Present on every response; filled only when `search_mode` is "filtered". */
+  students?: StudentMatchResource[]
   meta: SearchMetaResource
 }
 
@@ -104,6 +133,7 @@ interface SearchPayload {
     program_id?: number
     student_status?: string
   }
+  ignore_filters?: ParsedFilterKey[]
 }
 
 /** `FacultyResource` / `ProgramResource` — only the fields the selects need. */
@@ -135,7 +165,50 @@ function toNumberOrNull(value: number | null | undefined): number | null {
 
 /** Narrows the wire string onto the `SearchMode` union. */
 function toMode(raw: string): SearchMode {
-  return raw === 'keyword' ? 'keyword' : 'semantic'
+  if (raw === 'keyword' || raw === 'student_number' || raw === 'filtered') return raw
+  return 'semantic'
+}
+
+function toStatus(raw: string | null | undefined): StudentStatus | null {
+  return STUDENT_STATUSES.find((status) => status === raw) ?? null
+}
+
+function toFilterKey(raw: string): ParsedFilterKey {
+  return raw === 'student_status' || raw === 'faculty' ? raw : 'academic_year'
+}
+
+function parsedFromResource(
+  resource: ParsedFiltersResource | null | undefined,
+): ParsedFilters | null {
+  if (!resource) return null
+  return {
+    academicYear: resource.academic_year ?? null,
+    faculty: resource.faculty
+      ? { id: resource.faculty.id, name: resource.faculty.name ?? '' }
+      : null,
+    studentStatus: toStatus(resource.student_status),
+    remainder: resource.remainder ?? '',
+  }
+}
+
+function studentFromResource(resource: StudentMatchResource): StudentMatch {
+  return {
+    studentId: resource.student_id,
+    studentName: resource.student_name,
+    studentNumber: resource.student_number,
+    studentStatus: toStatus(resource.student_status),
+    aiStudentStatus: toStatus(resource.ai_student_status),
+    facultyName: resource.faculty_name,
+    enrollmentYear: toNumberOrNull(resource.enrollment_year),
+    academicYear: resource.academic_year,
+    evidence: resource.evidence
+      ? {
+          studentDocumentId: resource.evidence.student_document_id,
+          pageNumber: resource.evidence.page_number,
+          reason: toFilterKey(resource.evidence.reason),
+        }
+      : null,
+  }
 }
 
 function resultFromResource(resource: SearchResultResource): SearchResult {
@@ -164,6 +237,7 @@ function metaFromResource(
     query: resource?.query ?? '',
     totalResults: resource?.total_results ?? fallbackCount,
     fallbackReason: resource?.fallback_reason ?? null,
+    parsedFilters: parsedFromResource(resource?.parsed_filters),
   }
 }
 
@@ -181,6 +255,8 @@ function toPayload(input: SearchQueryInput): SearchPayload {
   // `filters` is `sometimes|array` server-side — omit it entirely rather than
   // sending an empty object, so the query reads the same in the API logs.
   if (Object.keys(filters).length > 0) payload.filters = filters
+  if (input.ignoreFilters && input.ignoreFilters.length > 0)
+    payload.ignore_filters = input.ignoreFilters
 
   return payload
 }
@@ -232,7 +308,8 @@ export const searchApi = {
   search: async (input: SearchQueryInput): Promise<SearchResponse> => {
     const { data } = await http.post<SearchResponseBody>(SEARCH_ENDPOINT, toPayload(input))
     const results = (data.data ?? []).map(resultFromResource)
-    return { results, meta: metaFromResource(data.meta, results.length) }
+    const students = (data.students ?? []).map(studentFromResource)
+    return { results, students, meta: metaFromResource(data.meta, results.length) }
   },
 
   /** Faculties for the filter select. */

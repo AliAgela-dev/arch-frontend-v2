@@ -8,9 +8,14 @@
  * `semantic` is pgvector cosine similarity over document embeddings (the happy
  * path). `keyword` means the semantic search threw and `HybridSearchService`
  * fell back to a PostgreSQL `tsvector` query — recall drops sharply, so the UI
- * has to say so loudly.
+ * has to say so loudly. `student_number` means the query was a bare 4–6 digit
+ * student number and the backend answered with an exact lookup: every result
+ * is that student's own document, and the similarity of 1.0 is not a score.
+ * `filtered` means the query was made only of facts the extractor stores (a
+ * year, a faculty, a status): the backend filtered on them exactly and answered
+ * with one row per student (`students`) instead of page hits.
  */
-export type SearchMode = 'semantic' | 'keyword'
+export type SearchMode = 'semantic' | 'keyword' | 'student_number' | 'filtered'
 
 /** `App\Enums\StudentStatus` — the values the `student_status` filter accepts. */
 export const STUDENT_STATUSES = [
@@ -19,6 +24,7 @@ export const STUDENT_STATUSES = [
   'graduated',
   'transferred',
   'withdrawn',
+  'suspended',
 ] as const
 
 export type StudentStatus = (typeof STUDENT_STATUSES)[number]
@@ -61,10 +67,43 @@ export interface SearchMeta {
   totalResults: number
   /** Exception message that forced the keyword fallback; null in semantic mode. */
   fallbackReason: string | null
+  /** The filters read out of the query text; null when it held none. */
+  parsedFilters: ParsedFilters | null
+}
+
+/** A filter read from the query that the user can switch off (`ignore_filters`). */
+export type ParsedFilterKey = 'academic_year' | 'faculty' | 'student_status'
+
+/** What the backend understood from the query text (`QueryFilterParser`). */
+export interface ParsedFilters {
+  /** "2022" is `{ from: 2022, to: null }`; "2022-2023" is `{ from: 2022, to: 2023 }`. */
+  academicYear: { from: number; to: number | null } | null
+  faculty: { id: number; name: string } | null
+  studentStatus: StudentStatus | null
+  /** The words left after the filters; searched by meaning when not empty. */
+  remainder: string
+}
+
+/** One student matched by a filter-only search (`StudentMatchResource`). */
+export interface StudentMatch {
+  studentId: string
+  studentName: string | null
+  studentNumber: string | null
+  studentStatus: StudentStatus | null
+  /** What the AI read off the documents; stands in while the student is a draft. */
+  aiStudentStatus: StudentStatus | null
+  facultyName: string | null
+  enrollmentYear: number | null
+  /** As printed, e.g. "2022-2023" or "2023-2022". */
+  academicYear: string | null
+  /** The page that shows why the student matched; null when only the record did. */
+  evidence: { studentDocumentId: string; pageNumber: number; reason: ParsedFilterKey } | null
 }
 
 export interface SearchResponse {
   results: SearchResult[]
+  /** Filled only in `filtered` mode. */
+  students: StudentMatch[]
   meta: SearchMeta
 }
 
@@ -80,6 +119,8 @@ export interface SearchQueryInput {
   /** Backend caps this at 100 and defaults to 20 when omitted. */
   limit?: number
   filters?: SearchFilters
+  /** Filters read from the query text that the user switched off. */
+  ignoreFilters?: ParsedFilterKey[]
 }
 
 /**

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Sparkles, TriangleAlert } from 'lucide-vue-next'
+import { Filter, Hash, Sparkles, TriangleAlert } from 'lucide-vue-next'
 import type { SearchMode } from '../types'
 
 /**
@@ -32,6 +32,24 @@ const reasonOpen = ref(false)
       >
         <Sparkles class="h-3.5 w-3.5" />
         {{ t('search.mode.semantic') }}
+      </span>
+
+      <span
+        v-else-if="props.mode === 'student_number'"
+        class="inline-flex items-center gap-1.5 rounded-full bg-highlight px-2.5 py-1 font-sans text-xs font-medium text-primary-dark"
+        :title="t('search.mode.studentNumberHint')"
+      >
+        <Hash class="h-3.5 w-3.5" />
+        {{ t('search.mode.studentNumber') }}
+      </span>
+
+      <span
+        v-else-if="props.mode === 'filtered'"
+        class="inline-flex items-center gap-1.5 rounded-full bg-highlight px-2.5 py-1 font-sans text-xs font-medium text-primary-dark"
+        :title="t('search.mode.filteredHint')"
+      >
+        <Filter class="h-3.5 w-3.5" />
+        {{ t('search.mode.filtered') }}
       </span>
 
       <template v-else>

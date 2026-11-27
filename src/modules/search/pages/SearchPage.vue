@@ -11,8 +11,10 @@ import SearchForm from '../components/SearchForm.vue'
 import SearchFiltersBar from '../components/SearchFiltersBar.vue'
 import SearchModeBadge from '../components/SearchModeBadge.vue'
 import SearchResultGroupCard from '../components/SearchResultGroupCard.vue'
+import ParsedFilterChips from '../components/ParsedFilterChips.vue'
+import StudentMatchList from '../components/StudentMatchList.vue'
 import { useSearchStore } from '../stores/useSearchStore'
-import type { StudentStatus } from '../types'
+import type { ParsedFilterKey, StudentStatus } from '../types'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -93,6 +95,15 @@ async function onLimit(limit: number): Promise<void> {
   await rerunIfSearched()
 }
 
+/** Removing a chip asks the same question without the filter it stood for. */
+async function onRemoveParsed(key: ParsedFilterKey): Promise<void> {
+  try {
+    await store.ignoreParsedFilter(key)
+  } catch (err) {
+    toasts.error(getApiErrorMessage(err, t('search.error.title')))
+  }
+}
+
 async function onResetFilters(): Promise<void> {
   store.resetFilters()
   await rerunIfSearched()
@@ -134,14 +145,26 @@ async function onResetFilters(): Promise<void> {
       <div class="flex flex-wrap items-start justify-between gap-3">
         <p class="font-sans text-sm text-text-secondary">
           {{
-            t('search.results.summary', {
-              results: store.results.length,
-              documents: store.groups.length,
-            })
+            store.meta.mode === 'filtered'
+              ? t(
+                  'search.students.summary',
+                  { count: store.students.length },
+                  store.students.length,
+                )
+              : t('search.results.summary', {
+                  results: store.results.length,
+                  documents: store.groups.length,
+                })
           }}
         </p>
         <SearchModeBadge :mode="store.meta.mode" :fallback-reason="store.meta.fallbackReason" />
       </div>
+      <ParsedFilterChips
+        v-if="store.meta.parsedFilters"
+        :parsed="store.meta.parsedFilters"
+        :disabled="store.loading"
+        @remove="onRemoveParsed"
+      />
     </section>
 
     <!-- Loading -->
@@ -180,6 +203,12 @@ async function onResetFilters(): Promise<void> {
       :icon="SearchX"
       :title="t('search.empty.title')"
       :description="t('search.empty.description', { query: submittedQuery })"
+    />
+
+    <!-- Exact filters: one row per student -->
+    <StudentMatchList
+      v-else-if="store.meta?.mode === 'filtered' && store.students.length > 0"
+      :students="store.students"
     />
 
     <!-- Results -->
