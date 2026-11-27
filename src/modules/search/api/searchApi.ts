@@ -2,6 +2,8 @@ import { http } from '@/app/plugins/axios'
 import { API_ENDPOINTS } from '@/app/config/api'
 import { STUDENT_STATUSES } from '../types'
 import type {
+  AskAiAccess,
+  AskAiAnswer,
   LookupOption,
   ParsedFilterKey,
   ParsedFilters,
@@ -27,6 +29,32 @@ import type {
  * one route in this module's neighbourhood with no `meta.roles` allowlist.
  */
 const SEARCH_ENDPOINT = '/v1/search'
+
+/** "Ask AI" — `AskArchiveController`. */
+const ASK_ENDPOINT = '/v1/search/ask'
+const ASK_ACCESS_ENDPOINT = '/v1/search/ask/access'
+
+interface AskAiCitationResource {
+  label: string
+  kind: string
+  content_id: string | null
+  student_document_id: string
+  page_number: number | null
+  student_id: string | null
+  student_name: string | null
+  student_number: string | null
+  faculty_name: string | null
+}
+
+interface AskAiResponseBody {
+  data: {
+    answer: string
+    citations: AskAiCitationResource[]
+    pages_sent: number
+    records_sent?: number
+  }
+  meta: { remaining: number }
+}
 
 /**
  * Safety valve for the lookup loops below. The academic endpoints hard-code
@@ -310,6 +338,34 @@ export const searchApi = {
     const results = (data.data ?? []).map(resultFromResource)
     const students = (data.students ?? []).map(studentFromResource)
     return { results, students, meta: metaFromResource(data.meta, results.length) }
+  },
+
+  /** Whether this user may use "Ask AI", and how many questions are left this hour. */
+  askAccess: async (): Promise<AskAiAccess> => {
+    const { data } = await http.get<{ data: AskAiAccess }>(ASK_ACCESS_ENDPOINT)
+    return { allowed: data.data.allowed === true, remaining: data.data.remaining ?? 0 }
+  },
+
+  /** Sends the best-matching pages and the question to the AI. Costs money on every call. */
+  ask: async (question: string): Promise<AskAiAnswer> => {
+    const { data } = await http.post<AskAiResponseBody>(ASK_ENDPOINT, { question: question.trim() })
+    return {
+      answer: data.data.answer ?? '',
+      pagesSent: data.data.pages_sent ?? 0,
+      recordsSent: data.data.records_sent ?? 0,
+      remaining: data.meta?.remaining ?? 0,
+      citations: (data.data.citations ?? []).map((c) => ({
+        label: c.label,
+        kind: c.kind === 'record' ? 'record' : 'page',
+        contentId: c.content_id,
+        studentDocumentId: c.student_document_id,
+        pageNumber: toNumberOrNull(c.page_number),
+        studentId: c.student_id,
+        studentName: c.student_name,
+        studentNumber: c.student_number,
+        facultyName: c.faculty_name,
+      })),
+    }
   },
 
   /** Faculties for the filter select. */

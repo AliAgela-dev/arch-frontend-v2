@@ -27,6 +27,7 @@ interface UserResource {
   status: string
   created_at: string
   faculties?: UserFacultyResource[]
+  can_use_ai_search?: boolean
 }
 
 /** `show` / `store` / `update` responses are wrapped in a single `data` key. */
@@ -76,6 +77,7 @@ function fromResource(resource: UserResource): User {
     status: toStatus(resource.status),
     createdAt: resource.created_at,
     faculties: (resource.faculties ?? []).map((f) => ({ id: f.id, nameEN: f.name_en })),
+    canUseAiSearch: resource.can_use_ai_search ?? false,
   }
 }
 
@@ -204,6 +206,14 @@ export const usersApi = {
       API_ENDPOINTS.users.update(id),
       toPayload(input),
     )
+    return fromResource(data.data)
+  },
+
+  /** Super admin only: turn "Ask AI" on or off for this user. */
+  setAiSearch: async (id: string, allowed: boolean): Promise<User> => {
+    const { data } = await http.put<UserItemResponse>(`${API_ENDPOINTS.users.show(id)}/ai-search`, {
+      allowed,
+    })
     return fromResource(data.data)
   },
 

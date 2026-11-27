@@ -168,3 +168,38 @@ export const QUERY_MAX_LENGTH = 500
 export const LIMIT_OPTIONS = [20, 50, 100] as const
 
 export const DEFAULT_LIMIT = 20
+
+/** One page the AI's answer cites; `label` is how the answer text refers to it ("P3"). */
+export interface AskAiCitation {
+  label: string
+  /** "record": a student's extracted facts (S labels); "page": one scanned page (P labels). */
+  kind: 'record' | 'page'
+  contentId: string | null
+  studentDocumentId: string
+  pageNumber: number | null
+  studentId: string | null
+  studentName: string | null
+  studentNumber: string | null
+  facultyName: string | null
+}
+
+/** `POST /v1/search/ask`: an answer written only from the pages that were sent. */
+export interface AskAiAnswer {
+  /** Empty when no page matched, so nothing was sent to the AI. */
+  answer: string
+  citations: AskAiCitation[]
+  pagesSent: number
+  /** Student records sent alongside the pages. */
+  recordsSent: number
+  /** Questions left this hour. */
+  remaining: number
+}
+
+/** `GET /v1/search/ask/access`: whether to show the button at all. */
+export interface AskAiAccess {
+  allowed: boolean
+  remaining: number
+}
+
+/** The search page's two modes: find pages and students, or ask the AI. */
+export type SearchPageMode = 'search' | 'ai'

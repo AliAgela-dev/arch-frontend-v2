@@ -98,6 +98,41 @@
           "student_status": "Status on page {page}",
           "faculty": "Faculty on page {page}"
         }
+      },
+      "ai": {
+        "ask": "Ask AI",
+        "remaining": "No questions left today | 1 question left today | {count} questions left today",
+        "noPages": "Nothing in the archive matched this question, so nothing was sent to the AI.",
+        "sources": "Pages used",
+        "pageOf": "Page {page} — {student}",
+        "disclaimer": "Written by AI from archive pages. Open a source to check it before relying on it.",
+        "failed": "The AI could not answer. Try again.",
+        "placeholder": "Ask anything about the archive",
+        "hint": "Ask in Arabic or English, about one student or the whole archive. Every answer links to its sources.",
+        "reading": "Reading the matching pages…",
+        "answerTitle": "AI answer",
+        "readPages": "{count} page | {count} pages",
+        "tryAsking": "Not sure what to ask? Try one of these:",
+        "examples": {
+          "transferred": "Which students transferred from another university?",
+          "suspended": "Who has a suspension form in their file?",
+          "missing": "Which students are missing a birth certificate?"
+        },
+        "readRecords": "Read {count} student record | Read {count} student records",
+        "studentRecord": "Student record"
+      },
+      "modes": {
+        "label": "How to search",
+        "search": {
+          "title": "Search the archive",
+          "note": "Pages & students · instant"
+        },
+        "ai": {
+          "title": "Ask AI",
+          "note": "Written answer · uses credit",
+          "heading": "Ask the archive",
+          "subtitle": "The AI reads the best-matching pages you can see and answers with a link to each one."
+        }
       }
     }
   },
@@ -199,6 +234,41 @@
           "academic_year": "السنة في الصفحة {page}",
           "student_status": "الحالة في الصفحة {page}",
           "faculty": "الكلية في الصفحة {page}"
+        }
+      },
+      "ai": {
+        "ask": "اسأل الذكاء الاصطناعي",
+        "remaining": "لا أسئلة متبقية اليوم | سؤال واحد متبقٍ اليوم | سؤالان متبقيان اليوم | {count} أسئلة متبقية اليوم | {count} سؤالًا متبقيًا اليوم | {count} سؤال متبقٍ اليوم",
+        "noPages": "لم يطابق أي شيء في الأرشيف هذا السؤال، فلم يُرسل شيء إلى الذكاء الاصطناعي.",
+        "sources": "الصفحات المستخدمة",
+        "pageOf": "الصفحة {page} — {student}",
+        "disclaimer": "كتبه الذكاء الاصطناعي من صفحات الأرشيف. افتح المصدر للتحقق قبل الاعتماد عليه.",
+        "failed": "تعذّر على الذكاء الاصطناعي الإجابة. حاول مرة أخرى.",
+        "placeholder": "اسأل أي شيء عن الأرشيف",
+        "hint": "اسأل بالعربية أو الإنجليزية، عن طالب واحد أو عن الأرشيف كله. كل إجابة تربط بمصادرها.",
+        "reading": "جارٍ قراءة الصفحات المطابقة…",
+        "answerTitle": "إجابة الذكاء الاصطناعي",
+        "readPages": "لا صفحات | صفحة واحدة | صفحتان | {count} صفحات | {count} صفحةً | {count} صفحة",
+        "tryAsking": "لست متأكدًا مما تسأل؟ جرّب أحد هذه الأسئلة:",
+        "examples": {
+          "transferred": "من الطلاب المنقولون من جامعة أخرى؟",
+          "suspended": "من لديه نموذج إيقاف قيد في ملفه؟",
+          "missing": "أي الطلاب تنقصهم شهادة الميلاد؟"
+        },
+        "readRecords": "لم تُقرأ سجلات | قُرئ سجل طالب واحد | قُرئ سجلا طالبين | قُرئت {count} سجلات طلاب | قُرئ {count} سجلًا | قُرئ {count} سجل",
+        "studentRecord": "سجل الطالب"
+      },
+      "modes": {
+        "label": "طريقة البحث",
+        "search": {
+          "title": "بحث في الأرشيف",
+          "note": "صفحات وطلاب · فوري"
+        },
+        "ai": {
+          "title": "اسأل الذكاء الاصطناعي",
+          "note": "إجابة مكتوبة · يستهلك رصيدًا",
+          "heading": "اسأل الأرشيف",
+          "subtitle": "يقرأ الذكاء الاصطناعي أنسب الصفحات المتاحة لك ويجيب مع رابط لكل صفحة."
         }
       }
     }

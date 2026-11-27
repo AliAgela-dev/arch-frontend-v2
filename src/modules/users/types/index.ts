@@ -45,6 +45,8 @@ export interface User {
    * selection, which is why `usersApi.toPayload` drops an empty one.
    */
   faculties: UserFaculty[]
+  /** May use "Ask AI" on the search page: super admins always, others once granted. */
+  canUseAiSearch: boolean
 }
 
 /** The subset of a user that the create/edit dialog can submit. */

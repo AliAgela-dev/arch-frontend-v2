@@ -1,20 +1,27 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Search, X } from 'lucide-vue-next'
-import AppButton from '@/shared/components/AppButton.vue'
-import { QUERY_MAX_LENGTH, QUERY_MIN_LENGTH } from '../types'
+import { ArrowUp, LoaderCircle, Search, Sparkles, X } from 'lucide-vue-next'
+import { QUERY_MAX_LENGTH, QUERY_MIN_LENGTH, type SearchPageMode } from '../types'
 
 /**
- * The query box. Submission is explicit — pressing Enter or the button — because
- * every search is an embedding call plus a vector scan, far too expensive to
- * fire on each keystroke.
+ * The query box, in two looks so the mode is obvious without reading:
+ *
+ * - search: a clear liquid-glass pill in the app's blue.
+ * - ai: the same pill inside a slowly turning multicolour edge with a soft
+ *   glow, an "Ask anything…" prompt and a send button.
+ *
+ * Submission is explicit — Enter or the button — because every search is an
+ * embedding call and every AI question costs credit.
  */
 const props = defineProps<{
   modelValue: string
   loading: boolean
   /** Whether the trimmed query is within the length the backend accepts. */
   valid: boolean
+  mode: SearchPageMode
+  /** AI questions left this hour (AI mode only). */
+  remaining?: number
 }>()
 
 const emit = defineEmits<{
@@ -26,6 +33,8 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 const length = computed(() => props.modelValue.trim().length)
+const isAi = computed(() => props.mode === 'ai')
+const outOfQuestions = computed(() => isAi.value && (props.remaining ?? 0) <= 0)
 
 /**
  * Only complain once there is something to complain about.
@@ -41,6 +50,16 @@ const hint = computed(() => {
   return null
 })
 
+/**
+ * The text's own direction: right-to-left for Arabic and while empty (the
+ * normal case, so the caret starts on the right), left-to-right once the
+ * query starts with a Latin letter — otherwise "Which…?" shows as "?Which…".
+ */
+const textDir = computed(() => {
+  const firstLetter = /[A-Za-z؀-ۿ]/.exec(props.modelValue)?.[0]
+  return firstLetter !== undefined && /[A-Za-z]/.test(firstLetter) ? 'ltr' : 'rtl'
+})
+
 function onInput(event: Event): void {
   emit('update:modelValue', (event.target as HTMLInputElement).value)
 }
@@ -48,59 +67,170 @@ function onInput(event: Event): void {
 
 <template>
   <form class="flex flex-col gap-2" @submit.prevent="emit('submit')">
-    <div class="flex flex-wrap items-center gap-3">
+    <!--
+      The frame is the coloured edge: a thin glass rim in search mode, a turning
+      gradient with a glow behind it in AI mode.
+    -->
+    <div class="frame relative rounded-full" :class="isAi ? 'frame-ai' : 'frame-search'">
       <!--
         The box is deliberately right-to-left whatever the UI language is: the
         archive holds Arabic documents, so an Arabic query is the normal case and
         typing one into an LTR field puts the caret and punctuation in the wrong
         place. `start-*`/`ps-*` resolve against this wrapper's own direction.
       -->
-      <div class="relative min-w-[260px] flex-1" dir="rtl">
-        <Search
-          class="pointer-events-none absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-text-muted"
+      <div class="glass relative flex h-[60px] items-center gap-2 rounded-full pe-2 ps-5" dir="rtl">
+        <component
+          :is="isAi ? Sparkles : Search"
+          class="pointer-events-none h-5 w-5 shrink-0"
+          :class="isAi ? 'text-[#7c5cff]' : 'text-primary'"
         />
         <input
           :value="props.modelValue"
+          :dir="textDir"
           type="search"
-          :aria-label="t('search.form.label')"
-          :placeholder="t('search.form.placeholder')"
+          :aria-label="isAi ? t('search.ai.placeholder') : t('search.form.label')"
+          :placeholder="isAi ? t('search.ai.placeholder') : t('search.form.placeholder')"
           :maxlength="QUERY_MAX_LENGTH"
-          class="h-[52px] w-full rounded-xl border border-border-dropdown bg-surface-card ps-12 pe-4 text-start font-sans text-base text-text-primary placeholder:font-sans placeholder:text-text-muted focus:border-primary focus:outline-none"
-          style="border-width: 1.3px"
+          class="h-full min-w-0 flex-1 bg-transparent text-start font-sans text-base text-text-primary placeholder:text-text-placeholder focus:outline-none"
           @input="onInput"
         />
-      </div>
-
-      <div class="flex items-center gap-2">
-        <AppButton
-          type="submit"
-          variant="primary"
-          :loading="props.loading"
-          :disabled="!props.valid"
-          class="h-[52px] px-6 text-sm"
-        >
-          {{ t('search.form.submit') }}
-        </AppButton>
-        <AppButton
+        <button
           v-if="props.modelValue.length > 0"
           type="button"
-          variant="ghost"
-          class="h-[52px]"
+          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-black/5"
+          :aria-label="t('search.form.clear')"
+          :title="t('search.form.clear')"
           @click="emit('clear')"
         >
           <X class="h-4 w-4" />
-          {{ t('search.form.clear') }}
-        </AppButton>
+        </button>
+        <button
+          type="submit"
+          class="send flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-4 font-display text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-40"
+          :class="isAi ? 'send-ai' : 'send-search'"
+          :disabled="!props.valid || props.loading || outOfQuestions"
+          :aria-label="isAi ? t('search.ai.ask') : t('search.form.submit')"
+        >
+          <LoaderCircle v-if="props.loading" class="h-4 w-4 animate-spin" />
+          <ArrowUp v-else-if="isAi" class="h-4 w-4" />
+          <Search v-else class="h-4 w-4" />
+          <span class="hidden sm:inline">
+            {{ isAi ? t('search.ai.ask') : t('search.form.submit') }}
+          </span>
+        </button>
       </div>
     </div>
 
-    <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center justify-between gap-2 px-4">
       <p class="font-sans text-xs" :class="hint ? 'text-danger' : 'text-text-secondary'">
-        {{ hint ?? t('search.form.hint') }}
+        {{ hint ?? (isAi ? t('search.ai.hint') : t('search.form.hint')) }}
       </p>
-      <p v-if="length > QUERY_MAX_LENGTH * 0.8" class="font-sans text-xs text-text-muted">
+      <p
+        v-if="isAi"
+        class="font-sans text-xs"
+        :class="outOfQuestions ? 'text-danger' : 'text-text-secondary'"
+      >
+        {{ t('search.ai.remaining', { count: props.remaining ?? 0 }, props.remaining ?? 0) }}
+      </p>
+      <p v-else-if="length > QUERY_MAX_LENGTH * 0.8" class="font-sans text-xs text-text-muted">
         {{ length }} / {{ QUERY_MAX_LENGTH }}
       </p>
     </div>
   </form>
 </template>
+
+<style scoped>
+/* Lets the AI edge turn: an animatable angle for the conic gradient. */
+@property --edge-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.frame {
+  padding: 1.5px;
+  transition:
+    box-shadow 0.4s ease,
+    background 0.4s ease;
+}
+
+.frame-search {
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.95), rgb(181 210 247 / 0.9));
+  box-shadow: 0 10px 30px rgb(48 71 109 / 0.12);
+}
+
+.frame-search:focus-within {
+  background: linear-gradient(135deg, #3974d5, #22b8cf);
+  box-shadow:
+    0 10px 30px rgb(48 71 109 / 0.12),
+    0 0 0 4px rgb(57 116 213 / 0.15);
+}
+
+.frame-ai {
+  padding: 2px;
+  background: conic-gradient(
+    from var(--edge-angle),
+    #fbbc05,
+    #ea4335,
+    #7c5cff,
+    #3974d5,
+    #22b8cf,
+    #34a853,
+    #fbbc05
+  );
+  animation: edge-turn 6s linear infinite;
+}
+
+/* The glow: the same gradient, blurred, behind the bar. */
+.frame-ai::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  z-index: -1;
+  border-radius: inherit;
+  background: inherit;
+  filter: blur(18px);
+  opacity: 0.55;
+}
+
+.frame-ai:focus-within::before {
+  opacity: 0.8;
+}
+
+.glass {
+  background: rgb(255 255 255 / 0.95);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+}
+
+.send-search {
+  background: linear-gradient(135deg, #3974d5, #2f6fb2);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 4px 14px rgb(47 111 178 / 0.35);
+}
+
+.send-ai {
+  background: linear-gradient(120deg, #7c5cff, #3974d5 60%, #22b8cf);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 4px 16px rgb(124 92 255 / 0.4);
+}
+
+.send:not(:disabled):hover {
+  filter: brightness(1.08);
+}
+
+@keyframes edge-turn {
+  to {
+    --edge-angle: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame-ai {
+    animation: none;
+  }
+}
+</style>

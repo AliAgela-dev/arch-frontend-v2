@@ -70,7 +70,7 @@ function statusLabel(student: StudentMatch): string | null {
             {{ student.studentName ?? t('search.results.unassigned') }}
           </component>
           <p class="flex flex-wrap gap-x-3 gap-y-1 font-sans text-xs text-text-secondary">
-            <span v-if="student.studentNumber">#{{ student.studentNumber }}</span>
+            <span v-if="student.studentNumber" dir="ltr">#{{ student.studentNumber }}</span>
             <span v-if="student.facultyName" dir="auto">{{ student.facultyName }}</span>
             <span v-if="student.academicYear">
               {{ t('search.students.academicYear', { year: student.academicYear }) }}
