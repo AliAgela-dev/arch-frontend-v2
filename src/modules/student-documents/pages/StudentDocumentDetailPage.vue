@@ -80,6 +80,22 @@ const saving = ref(false)
  */
 const previewOpen = ref(false)
 
+/**
+ * `?page=7` (a search result's "Year on page 7" link) opens the scan at that
+ * page: browsers' PDF viewers honour the `#page=N` fragment.
+ */
+const requestedPage = computed(() => {
+  const raw = Array.isArray(route.query.page) ? route.query.page[0] : route.query.page
+  const page = Number(raw)
+  return Number.isInteger(page) && page > 0 ? page : null
+})
+
+function previewUrl(fileUrl: string): string {
+  return requestedPage.value === null
+    ? fileUrl
+    : `${fileUrl.split('#')[0]}#page=${requestedPage.value}`
+}
+
 // ── Loading ────────────────────────────────────────────────────────────────
 async function loadDocument(id: string): Promise<void> {
   documentLoading.value = true
@@ -134,7 +150,8 @@ async function loadSegments(id: string): Promise<void> {
 }
 
 async function loadAll(id: string): Promise<void> {
-  previewOpen.value = false
+  // Arriving from a search result's page link: the scan is what they came for.
+  previewOpen.value = requestedPage.value !== null
   await Promise.all([loadDocument(id), loadSnapshot(id), loadSegments(id)])
 }
 
@@ -392,7 +409,7 @@ async function confirmDelete(): Promise<void> {
           <!-- Media is served from the API host, which may refuse framing; the
                header link above is always the reliable way in. -->
           <iframe
-            :src="document.fileUrl"
+            :src="previewUrl(document.fileUrl)"
             :title="t('studentDocuments.preview.title')"
             class="h-[70vh] w-full rounded-lg border border-border bg-surface"
           />

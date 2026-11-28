@@ -11,6 +11,7 @@ export type SettingsGroupKey =
   | 'security'
   | 'notifications'
   | 'backup'
+  | 'ai_search'
 
 /**
  * Groups the backend stores and validates but no code actually reads.
@@ -38,6 +39,7 @@ export const SETTINGS_GROUP_KEYS: readonly SettingsGroupKey[] = [
   'security',
   'notifications',
   'backup',
+  'ai_search',
 ]
 
 export interface GeneralSettingsModel {
@@ -100,6 +102,13 @@ export interface BackupSettingsModel {
   destinations: string[]
 }
 
+export interface AiSearchSettingsModel {
+  /** Questions one user may ask per day; 0 turns Ask AI off for everyone. */
+  perUserPerDay: number
+  /** Ask AI spend allowed per calendar month in USD, all users together; 0 = no cap. */
+  monthlyBudgetUsd: number
+}
+
 export interface SettingsGroupModelMap {
   general: GeneralSettingsModel
   storage: StorageSettingsModel
@@ -108,6 +117,7 @@ export interface SettingsGroupModelMap {
   security: SecuritySettingsModel
   notifications: NotificationsGroupSettingsModel
   backup: BackupSettingsModel
+  ai_search: AiSearchSettingsModel
 }
 
 /**

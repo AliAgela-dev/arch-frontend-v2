@@ -12,6 +12,8 @@ import { useServerTable } from '@/shared/composables/useServerTable'
 import { useToasts } from '@/shared/composables/useToasts'
 import { getApiErrorMessage } from '@/shared/utils/apiError'
 import { reviewApi } from '../api/reviewApi'
+import { aiFindingsFrom, hasAiFindings } from '../ai-findings'
+import AiFindingsPanel from '../components/AiFindingsPanel.vue'
 import ConfidenceMeter from '../components/ConfidenceMeter.vue'
 import DocumentPreview from '../components/DocumentPreview.vue'
 import RefinementForm from '../components/RefinementForm.vue'
@@ -44,6 +46,9 @@ const selectedIndex = computed(() =>
 )
 
 const selected = computed<ReviewQueueItem | null>(() => rows.value[selectedIndex.value] ?? null)
+
+/** The extractor's own notes (concerns, status, transfer), from its untouched answer. */
+const aiFindings = computed(() => aiFindingsFrom(selected.value?.structuredData?.additionalFields))
 
 /** Set when advancing off the end of a page, so the next page opens at its top. */
 const selectFirstOnLoad = ref(false)
@@ -642,6 +647,8 @@ const positionLabel = computed(() => {
 
           <!-- Already-verified rows keep their AI-vs-human record on screen -->
           <VerificationDiff v-if="selected?.verifiedAt" :item="selected" />
+
+          <AiFindingsPanel v-if="selected && hasAiFindings(aiFindings)" :findings="aiFindings" />
 
           <RefinementForm
             v-if="selected"

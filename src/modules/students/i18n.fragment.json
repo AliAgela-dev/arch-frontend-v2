@@ -17,7 +17,8 @@
         "active": "Active",
         "graduated": "Graduated",
         "transferred": "Transferred",
-        "withdrawn": "Withdrawn"
+        "withdrawn": "Withdrawn",
+        "suspended": "Suspended"
       },
       "location": {
         "in_location": "In the archive",
@@ -157,7 +158,8 @@
         "active": "نشط",
         "graduated": "متخرج",
         "transferred": "منقول",
-        "withdrawn": "منسحب"
+        "withdrawn": "منسحب",
+        "suspended": "موقوف قيده"
       },
       "location": {
         "in_location": "في الأرشيف",

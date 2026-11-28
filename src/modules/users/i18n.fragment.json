@@ -49,7 +49,14 @@
         "createdAt": "Created At",
         "back": "Back",
         "edit": "Edit User",
-        "loadError": "Could not load this user"
+        "loadError": "Could not load this user",
+        "aiSearch": {
+          "title": "Ask AI on the search page",
+          "description": "Lets this user ask the AI questions about the archive. Each question costs a little.",
+          "alwaysOn": "Super admins can always use it.",
+          "granted": "Ask AI turned on for this user.",
+          "revoked": "Ask AI turned off for this user."
+        }
       },
       "dialog": {
         "createTitle": "Create User",
@@ -142,7 +149,14 @@
         "createdAt": "تاريخ الإنشاء",
         "back": "رجوع",
         "edit": "تعديل المستخدم",
-        "loadError": "تعذر تحميل هذا المستخدم"
+        "loadError": "تعذر تحميل هذا المستخدم",
+        "aiSearch": {
+          "title": "الذكاء الاصطناعي في صفحة البحث",
+          "description": "يسمح لهذا المستخدم بطرح أسئلة على الذكاء الاصطناعي عن الأرشيف. لكل سؤال تكلفة بسيطة.",
+          "alwaysOn": "يمكن لمدير النظام استخدامه دائمًا.",
+          "granted": "تم تفعيل الذكاء الاصطناعي لهذا المستخدم.",
+          "revoked": "تم إيقاف الذكاء الاصطناعي لهذا المستخدم."
+        }
       },
       "dialog": {
         "createTitle": "إنشاء مستخدم",

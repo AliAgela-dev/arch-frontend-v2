@@ -4,7 +4,7 @@ import { computed, ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import axios from 'axios'
-import { ArrowLeft, Pencil } from 'lucide-vue-next'
+import { ArrowLeft, Pencil, Sparkles } from 'lucide-vue-next'
 import AppErrorState from '@/shared/components/AppErrorState.vue'
 import { formatDate } from '@/shared/utils/date'
 import { useToasts } from '@/shared/composables/useToasts'
@@ -12,7 +12,7 @@ import { getApiErrorMessage } from '@/shared/utils/apiError'
 import UserStatusBadge from '../components/UserStatusBadge.vue'
 import CreateUserDialog from '../components/CreateUserDialog.vue'
 import { useUsersStore } from '../stores/useUsersStore'
-import { toUpdateInput } from '../api/usersApi'
+import { toUpdateInput, usersApi } from '../api/usersApi'
 import type { User, UserInput } from '../types'
 
 const store = useUsersStore()
@@ -64,6 +64,23 @@ function initials(name: string) {
     .map((w) => w[0])
     .join('')
     .toUpperCase()
+}
+
+// Ask AI access
+const aiSaving = ref(false)
+
+async function toggleAiSearch() {
+  if (!user.value || aiSaving.value) return
+  const allowed = !user.value.canUseAiSearch
+  aiSaving.value = true
+  try {
+    user.value = await usersApi.setAiSearch(user.value.id, allowed)
+    toasts.success(t(allowed ? 'users.detail.aiSearch.granted' : 'users.detail.aiSearch.revoked'))
+  } catch (err) {
+    toasts.error(getApiErrorMessage(err, t('users.toast.saveFailed')))
+  } finally {
+    aiSaving.value = false
+  }
 }
 
 // Edit dialog
@@ -143,6 +160,47 @@ async function handleSave(data: UserInput) {
           {{ formatDate(user.createdAt) }}
         </p>
       </div>
+    </div>
+
+    <!-- Ask AI: every question costs money, so a super admin decides who may ask. -->
+    <div
+      class="bg-white rounded-[10px] border border-border p-5 shadow-sm flex flex-wrap items-center justify-between gap-4"
+    >
+      <div class="flex items-start gap-3 min-w-0">
+        <Sparkles class="w-5 h-5 text-primary shrink-0 mt-0.5" />
+        <div class="min-w-0">
+          <p class="text-base font-display font-semibold text-text-primary">
+            {{ t('users.detail.aiSearch.title') }}
+          </p>
+          <p class="text-sm font-sans text-text-secondary">
+            {{
+              user.role === 'super_admin'
+                ? t('users.detail.aiSearch.alwaysOn')
+                : t('users.detail.aiSearch.description')
+            }}
+          </p>
+        </div>
+      </div>
+      <button
+        v-if="user.role !== 'super_admin'"
+        type="button"
+        role="switch"
+        :aria-checked="user.canUseAiSearch"
+        :aria-label="t('users.detail.aiSearch.title')"
+        :disabled="aiSaving"
+        class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50"
+        :class="user.canUseAiSearch ? 'bg-primary' : 'bg-border'"
+        @click="toggleAiSearch"
+      >
+        <span
+          class="inline-block h-5 w-5 rounded-full bg-white shadow transition-transform"
+          :class="
+            user.canUseAiSearch
+              ? 'translate-x-[22px] rtl:-translate-x-[22px]'
+              : 'translate-x-0.5 rtl:-translate-x-0.5'
+          "
+        />
+      </button>
     </div>
 
     <!-- Permissions and activity are not shown: the backend exposes no

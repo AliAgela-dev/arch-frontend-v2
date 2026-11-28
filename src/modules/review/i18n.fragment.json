@@ -102,7 +102,35 @@
         "saved": "Nothing to save | 1 correction saved | {count} corrections saved",
         "verified": "Document verified"
       },
-      "writeUnavailable": "Saving is unavailable: the API does not send this document’s refinement id yet, so corrections cannot be addressed to it."
+      "writeUnavailable": "Saving is unavailable: the API does not send this document’s refinement id yet, so corrections cannot be addressed to it.",
+      "ai": {
+        "title": "AI findings",
+        "noConcerns": "The AI flagged nothing to check.",
+        "status": "Status found in the documents",
+        "statuses": {
+          "active": "Active",
+          "suspended": "Suspended",
+          "withdrawn": "Withdrawn",
+          "graduated": "Graduated"
+        },
+        "facultyTransfer": "Faculty transfer",
+        "dated": "Dated {date}",
+        "approved": "Approved",
+        "notApproved": "Not approved",
+        "approvalUnknown": "Approval not stated",
+        "unknown": "Unknown",
+        "previousUniversity": "Came from another university",
+        "credited": "Courses credited",
+        "notCredited": "Courses not credited",
+        "numberSourceLabel": "Student number",
+        "numberFromFileName": "Taken from the scan’s file name",
+        "uploadScope": "Upload",
+        "scopes": {
+          "full_folder": "Whole folder",
+          "partial": "Part of a folder"
+        },
+        "statusNotInUpload": "Not shown in this upload"
+      }
     }
   },
   "ar": {
@@ -208,7 +236,35 @@
         "saved": "لا شيء للحفظ | حُفظ تصحيح واحد | حُفظ تصحيحان | حُفظت {count} تصحيحات | حُفظ {count} تصحيحًا | حُفظ {count} تصحيح",
         "verified": "تم تأكيد المستند"
       },
-      "writeUnavailable": "الحفظ غير متاح: لا ترسل الواجهة البرمجية معرّف التحسين لهذا المستند بعد، لذا لا يمكن إرسال التصحيحات إليه."
+      "writeUnavailable": "الحفظ غير متاح: لا ترسل الواجهة البرمجية معرّف التحسين لهذا المستند بعد، لذا لا يمكن إرسال التصحيحات إليه.",
+      "ai": {
+        "title": "ما وجده الذكاء الاصطناعي",
+        "noConcerns": "لم يشر الذكاء الاصطناعي إلى ما يستدعي المراجعة.",
+        "status": "الحالة كما في المستندات",
+        "statuses": {
+          "active": "منتظم",
+          "suspended": "موقوف قيده",
+          "withdrawn": "منسحب",
+          "graduated": "متخرج"
+        },
+        "facultyTransfer": "انتقال بين الكليات",
+        "dated": "بتاريخ {date}",
+        "approved": "تمت الموافقة",
+        "notApproved": "لم تتم الموافقة",
+        "approvalUnknown": "الموافقة غير مذكورة",
+        "unknown": "غير معروف",
+        "previousUniversity": "قادم من جامعة أخرى",
+        "credited": "تمت معادلة المقررات",
+        "notCredited": "لم تُعادل المقررات",
+        "numberSourceLabel": "رقم الطالب",
+        "numberFromFileName": "مأخوذ من اسم ملف المسح",
+        "uploadScope": "الملف المرفوع",
+        "scopes": {
+          "full_folder": "الملف كاملاً",
+          "partial": "جزء من الملف"
+        },
+        "statusNotInUpload": "لا تظهر في هذا الملف"
+      }
     }
   }
 }

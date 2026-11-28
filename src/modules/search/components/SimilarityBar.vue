@@ -46,14 +46,17 @@ const fraction = computed(() => {
 
 const widthPercent = computed(() => `${(fraction.value * 100).toFixed(1)}%`)
 
-const label = computed(() =>
-  props.mode === 'semantic'
+/** A student-number lookup is exact: its 1.0 is "this student", not a score. */
+const label = computed(() => {
+  if (props.mode === 'student_number') return t('search.results.exactNumber')
+  return props.mode === 'semantic'
     ? t('search.results.match', { percent: Math.round(clamp(props.score) * 100) })
-    : t('search.results.rank', { score: n(props.score, RANK_FORMAT) }),
-)
+    : t('search.results.rank', { score: n(props.score, RANK_FORMAT) })
+})
 
 /** Weak matches get a muted bar so a 30% hit does not look like a 90% one. */
 const barClass = computed(() => {
+  if (props.mode === 'student_number') return 'bg-success'
   if (props.mode === 'keyword') return 'bg-warning'
   if (fraction.value >= 0.75) return 'bg-success'
   if (fraction.value >= 0.5) return 'bg-primary'

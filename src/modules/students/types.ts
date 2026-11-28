@@ -12,6 +12,7 @@ export const STUDENT_STATUSES = [
   'graduated',
   'transferred',
   'withdrawn',
+  'suspended',
 ] as const
 
 export type StudentStatus = (typeof STUDENT_STATUSES)[number]
@@ -50,6 +51,11 @@ export interface StudentDocumentSummary {
   fileStatus: FileStatus
   documentTypeId: string | null
   documentTypeName: string | null
+  /**
+   * A scanned folder is one file with no single type; these are the types of
+   * the documents the AI found inside it. Empty for a single-document file.
+   */
+  containedDocumentTypeIds: string[]
   fileUrl: string | null
   fileName: string | null
   notes: string | null

@@ -1,12 +1,19 @@
 import { http } from '@/app/plugins/axios'
 import { API_ENDPOINTS } from '@/app/config/api'
+import { STUDENT_STATUSES } from '../types'
 import type {
+  AskAiAccess,
+  AskAiAnswer,
   LookupOption,
+  ParsedFilterKey,
+  ParsedFilters,
   SearchMeta,
   SearchMode,
   SearchQueryInput,
   SearchResponse,
   SearchResult,
+  StudentMatch,
+  StudentStatus,
 } from '../types'
 
 /**
@@ -22,6 +29,40 @@ import type {
  * one route in this module's neighbourhood with no `meta.roles` allowlist.
  */
 const SEARCH_ENDPOINT = '/v1/search'
+
+/** "Ask AI" — `AskArchiveController`. */
+const ASK_ENDPOINT = '/v1/search/ask'
+const ASK_ACCESS_ENDPOINT = '/v1/search/ask/access'
+
+interface AskAiCitationResource {
+  label: string
+  kind: string
+  content_id: string | null
+  student_document_id: string
+  page_number: number | null
+  student_id: string | null
+  student_name: string | null
+  student_number: string | null
+  faculty_name: string | null
+}
+
+interface AskAiResponseBody {
+  data: {
+    answer: string
+    citations: AskAiCitationResource[]
+    pages_sent: number
+    records_sent?: number
+  }
+  meta: { remaining: number; budget_reached?: boolean }
+}
+
+interface AskAccessResource {
+  allowed: boolean
+  remaining?: number
+  budget_reached?: boolean
+  month_spent_usd?: number
+  monthly_budget_usd?: number
+}
 
 /**
  * Safety valve for the lookup loops below. The academic endpoints hard-code
@@ -82,16 +123,40 @@ interface SearchResultResource {
   similarity_score: number
 }
 
+/** `ParsedSearchQuery::toArray()` — what the backend read out of the query. */
+interface ParsedFiltersResource {
+  academic_year: { from: number; to: number | null } | null
+  faculty: { id: number; name: string | null } | null
+  student_status: string | null
+  remainder: string | null
+}
+
 /** The `additional(['meta' => …])` block on the search response. */
 interface SearchMetaResource {
   search_mode: string
   query: string
   total_results: number
   fallback_reason: string | null
+  parsed_filters?: ParsedFiltersResource | null
+}
+
+/** `AppHttpResourcesPipelineStudentMatchResource`. */
+interface StudentMatchResource {
+  student_id: string
+  student_name: string | null
+  student_number: string | null
+  student_status: string | null
+  ai_student_status: string | null
+  faculty_name: string | null
+  enrollment_year: number | null
+  academic_year: string | null
+  evidence: { student_document_id: string; page_number: number; reason: string } | null
 }
 
 interface SearchResponseBody {
   data: SearchResultResource[]
+  /** Present on every response; filled only when `search_mode` is "filtered". */
+  students?: StudentMatchResource[]
   meta: SearchMetaResource
 }
 
@@ -104,6 +169,7 @@ interface SearchPayload {
     program_id?: number
     student_status?: string
   }
+  ignore_filters?: ParsedFilterKey[]
 }
 
 /** `FacultyResource` / `ProgramResource` — only the fields the selects need. */
@@ -135,7 +201,50 @@ function toNumberOrNull(value: number | null | undefined): number | null {
 
 /** Narrows the wire string onto the `SearchMode` union. */
 function toMode(raw: string): SearchMode {
-  return raw === 'keyword' ? 'keyword' : 'semantic'
+  if (raw === 'keyword' || raw === 'student_number' || raw === 'filtered') return raw
+  return 'semantic'
+}
+
+function toStatus(raw: string | null | undefined): StudentStatus | null {
+  return STUDENT_STATUSES.find((status) => status === raw) ?? null
+}
+
+function toFilterKey(raw: string): ParsedFilterKey {
+  return raw === 'student_status' || raw === 'faculty' ? raw : 'academic_year'
+}
+
+function parsedFromResource(
+  resource: ParsedFiltersResource | null | undefined,
+): ParsedFilters | null {
+  if (!resource) return null
+  return {
+    academicYear: resource.academic_year ?? null,
+    faculty: resource.faculty
+      ? { id: resource.faculty.id, name: resource.faculty.name ?? '' }
+      : null,
+    studentStatus: toStatus(resource.student_status),
+    remainder: resource.remainder ?? '',
+  }
+}
+
+function studentFromResource(resource: StudentMatchResource): StudentMatch {
+  return {
+    studentId: resource.student_id,
+    studentName: resource.student_name,
+    studentNumber: resource.student_number,
+    studentStatus: toStatus(resource.student_status),
+    aiStudentStatus: toStatus(resource.ai_student_status),
+    facultyName: resource.faculty_name,
+    enrollmentYear: toNumberOrNull(resource.enrollment_year),
+    academicYear: resource.academic_year,
+    evidence: resource.evidence
+      ? {
+          studentDocumentId: resource.evidence.student_document_id,
+          pageNumber: resource.evidence.page_number,
+          reason: toFilterKey(resource.evidence.reason),
+        }
+      : null,
+  }
 }
 
 function resultFromResource(resource: SearchResultResource): SearchResult {
@@ -164,6 +273,7 @@ function metaFromResource(
     query: resource?.query ?? '',
     totalResults: resource?.total_results ?? fallbackCount,
     fallbackReason: resource?.fallback_reason ?? null,
+    parsedFilters: parsedFromResource(resource?.parsed_filters),
   }
 }
 
@@ -181,6 +291,8 @@ function toPayload(input: SearchQueryInput): SearchPayload {
   // `filters` is `sometimes|array` server-side — omit it entirely rather than
   // sending an empty object, so the query reads the same in the API logs.
   if (Object.keys(filters).length > 0) payload.filters = filters
+  if (input.ignoreFilters && input.ignoreFilters.length > 0)
+    payload.ignore_filters = input.ignoreFilters
 
   return payload
 }
@@ -232,7 +344,50 @@ export const searchApi = {
   search: async (input: SearchQueryInput): Promise<SearchResponse> => {
     const { data } = await http.post<SearchResponseBody>(SEARCH_ENDPOINT, toPayload(input))
     const results = (data.data ?? []).map(resultFromResource)
-    return { results, meta: metaFromResource(data.meta, results.length) }
+    const students = (data.students ?? []).map(studentFromResource)
+    return { results, students, meta: metaFromResource(data.meta, results.length) }
+  },
+
+  /** Whether this user may use "Ask AI", and how many questions are left today. */
+  askAccess: async (): Promise<AskAiAccess> => {
+    const { data } = await http.get<{ data: AskAccessResource }>(ASK_ACCESS_ENDPOINT)
+    const raw = data.data
+    return {
+      allowed: raw.allowed === true,
+      remaining: raw.remaining ?? 0,
+      budgetReached: raw.budget_reached === true,
+      // Sent to super admins only.
+      spend:
+        raw.month_spent_usd === undefined
+          ? null
+          : {
+              monthSpentUsd: Number(raw.month_spent_usd) || 0,
+              monthlyBudgetUsd: Number(raw.monthly_budget_usd) || 0,
+            },
+    }
+  },
+
+  /** Sends the best-matching pages and the question to the AI. Costs money on every call. */
+  ask: async (question: string): Promise<AskAiAnswer> => {
+    const { data } = await http.post<AskAiResponseBody>(ASK_ENDPOINT, { question: question.trim() })
+    return {
+      answer: data.data.answer ?? '',
+      pagesSent: data.data.pages_sent ?? 0,
+      recordsSent: data.data.records_sent ?? 0,
+      remaining: data.meta?.remaining ?? 0,
+      budgetReached: data.meta?.budget_reached === true,
+      citations: (data.data.citations ?? []).map((c) => ({
+        label: c.label,
+        kind: c.kind === 'record' ? 'record' : 'page',
+        contentId: c.content_id,
+        studentDocumentId: c.student_document_id,
+        pageNumber: toNumberOrNull(c.page_number),
+        studentId: c.student_id,
+        studentName: c.student_name,
+        studentNumber: c.student_number,
+        facultyName: c.faculty_name,
+      })),
+    }
   },
 
   /** Faculties for the filter select. */

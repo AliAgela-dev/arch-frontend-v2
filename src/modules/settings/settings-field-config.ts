@@ -157,4 +157,24 @@ export const SETTINGS_FIELDS: Record<SettingsGroupKey, SettingsFieldConfig[]> = 
     { key: 'retentionDays', labelKey: 'settings.fields.retentionDays', type: 'number', min: 1 },
     { key: 'destinations', labelKey: 'settings.fields.destinations', type: 'tags' },
   ],
+  // UpdateAiSearchSettingsRequest
+  ai_search: [
+    {
+      key: 'perUserPerDay',
+      labelKey: 'settings.fields.perUserPerDay',
+      helperKey: 'settings.fields.perUserPerDayHelper',
+      type: 'number',
+      min: 0,
+      max: 10000,
+    },
+    {
+      key: 'monthlyBudgetUsd',
+      labelKey: 'settings.fields.monthlyBudgetUsd',
+      helperKey: 'settings.fields.monthlyBudgetUsdHelper',
+      type: 'number',
+      min: 0,
+      max: 100000,
+      step: 0.01,
+    },
+  ],
 }

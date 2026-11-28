@@ -8,10 +8,12 @@ import {
   QUERY_MAX_LENGTH,
   QUERY_MIN_LENGTH,
   type LookupOption,
+  type ParsedFilterKey,
   type SearchFilters,
   type SearchMeta,
   type SearchResult,
   type SearchResultGroup,
+  type StudentMatch,
   type StudentStatus,
 } from '../types'
 
@@ -79,7 +81,15 @@ export const useSearchStore = defineStore('search', () => {
 
   // ── Result state ─────────────────────────────────────────────────────────
   const results = ref<SearchResult[]>([])
+  /** One row per student — filled only when the backend answered in `filtered` mode. */
+  const students = ref<StudentMatch[]>([])
   const meta = ref<SearchMeta | null>(null)
+  /**
+   * Filters read from the query text that the user switched off by removing
+   * their chip. They belong to one question: asking a new one starts clean.
+   */
+  const ignoredFilters = ref<ParsedFilterKey[]>([])
+  let lastQuery = ''
   const loading = ref(false)
   const error = ref<string | null>(null)
   /** False until the first submit, so the page can show a prompt instead of "no results". */
@@ -119,7 +129,12 @@ export const useSearchStore = defineStore('search', () => {
   )
 
   const isEmpty = computed(
-    () => hasSearched.value && !loading.value && !error.value && results.value.length === 0,
+    () =>
+      hasSearched.value &&
+      !loading.value &&
+      !error.value &&
+      results.value.length === 0 &&
+      students.value.length === 0,
   )
 
   /**
@@ -135,20 +150,26 @@ export const useSearchStore = defineStore('search', () => {
     error.value = null
     hasSearched.value = true
 
+    if (trimmedQuery.value !== lastQuery) ignoredFilters.value = []
+    lastQuery = trimmedQuery.value
+
     try {
       const response = await searchApi.search({
         query: trimmedQuery.value,
         limit: limit.value,
         filters: filters.value,
+        ignoreFilters: ignoredFilters.value,
       })
       if (currentRequest !== requestId) return false
 
       results.value = response.results
+      students.value = response.students
       meta.value = response.meta
       return true
     } catch (err) {
       if (currentRequest !== requestId) return false
       results.value = []
+      students.value = []
       meta.value = null
       // `search.error.title` is what the card's heading already renders, and
       // `getApiErrorMessage` now answers the 500 this endpoint returns on a
@@ -238,11 +259,20 @@ export const useSearchStore = defineStore('search', () => {
     if (hadFaculty) void loadPrograms(null)
   }
 
+  /** Removes one chip: the same question, asked without that filter. */
+  async function ignoreParsedFilter(key: ParsedFilterKey): Promise<boolean> {
+    if (!ignoredFilters.value.includes(key)) ignoredFilters.value = [...ignoredFilters.value, key]
+    return search()
+  }
+
   /** Wipes the query and every result — the "start over" action. */
   function clear(): void {
     requestId += 1
     query.value = ''
     results.value = []
+    students.value = []
+    ignoredFilters.value = []
+    lastQuery = ''
     meta.value = null
     error.value = null
     hasSearched.value = false
@@ -254,7 +284,9 @@ export const useSearchStore = defineStore('search', () => {
     limit,
     filters,
     results,
+    students,
     meta,
+    ignoredFilters,
     loading,
     error,
     hasSearched,
@@ -267,6 +299,7 @@ export const useSearchStore = defineStore('search', () => {
     isQueryValid,
     isEmpty,
     search,
+    ignoreParsedFilter,
     loadLookups,
     setFacultyFilter,
     setProgramFilter,
