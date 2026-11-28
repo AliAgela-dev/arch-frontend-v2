@@ -53,7 +53,15 @@ interface AskAiResponseBody {
     pages_sent: number
     records_sent?: number
   }
-  meta: { remaining: number }
+  meta: { remaining: number; budget_reached?: boolean }
+}
+
+interface AskAccessResource {
+  allowed: boolean
+  remaining?: number
+  budget_reached?: boolean
+  month_spent_usd?: number
+  monthly_budget_usd?: number
 }
 
 /**
@@ -340,10 +348,23 @@ export const searchApi = {
     return { results, students, meta: metaFromResource(data.meta, results.length) }
   },
 
-  /** Whether this user may use "Ask AI", and how many questions are left this hour. */
+  /** Whether this user may use "Ask AI", and how many questions are left today. */
   askAccess: async (): Promise<AskAiAccess> => {
-    const { data } = await http.get<{ data: AskAiAccess }>(ASK_ACCESS_ENDPOINT)
-    return { allowed: data.data.allowed === true, remaining: data.data.remaining ?? 0 }
+    const { data } = await http.get<{ data: AskAccessResource }>(ASK_ACCESS_ENDPOINT)
+    const raw = data.data
+    return {
+      allowed: raw.allowed === true,
+      remaining: raw.remaining ?? 0,
+      budgetReached: raw.budget_reached === true,
+      // Sent to super admins only.
+      spend:
+        raw.month_spent_usd === undefined
+          ? null
+          : {
+              monthSpentUsd: Number(raw.month_spent_usd) || 0,
+              monthlyBudgetUsd: Number(raw.monthly_budget_usd) || 0,
+            },
+    }
   },
 
   /** Sends the best-matching pages and the question to the AI. Costs money on every call. */
@@ -354,6 +375,7 @@ export const searchApi = {
       pagesSent: data.data.pages_sent ?? 0,
       recordsSent: data.data.records_sent ?? 0,
       remaining: data.meta?.remaining ?? 0,
+      budgetReached: data.meta?.budget_reached === true,
       citations: (data.data.citations ?? []).map((c) => ({
         label: c.label,
         kind: c.kind === 'record' ? 'record' : 'page',

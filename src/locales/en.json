@@ -1410,7 +1410,10 @@
         "missing": "Which students are missing a birth certificate?"
       },
       "readRecords": "Read {count} student record | Read {count} student records",
-      "studentRecord": "Student record"
+      "studentRecord": "Student record",
+      "budgetReached": "This month's AI budget is used up",
+      "spendOfBudget": "{spent} of {budget} this month",
+      "spendNoCap": "{spent} spent this month"
     },
     "modes": {
       "label": "How to search",
@@ -1436,7 +1439,8 @@
       "ocr": "OCR",
       "security": "Security",
       "notifications": "Notifications",
-      "backup": "Backup"
+      "backup": "Backup",
+      "ai_search": "Ask AI"
     },
     "actions": {
       "save": "Save changes",
@@ -1482,7 +1486,11 @@
       "scheduleCron": "Backup schedule",
       "scheduleCronHelper": "Cron expression, e.g. 0 2 * * *",
       "retentionDays": "Retention period (days)",
-      "destinations": "Backup destinations"
+      "destinations": "Backup destinations",
+      "perUserPerDay": "Questions per user per day",
+      "perUserPerDayHelper": "How many Ask AI questions each user may ask a day. 0 turns Ask AI off for everyone.",
+      "monthlyBudgetUsd": "Monthly budget (USD)",
+      "monthlyBudgetUsdHelper": "Ask AI stops for everyone once this month's questions have cost this much. A question costs about $0.01. 0 means no cap."
     },
     "options": {
       "languageAr": "Arabic",

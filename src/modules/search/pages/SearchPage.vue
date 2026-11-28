@@ -189,6 +189,8 @@ async function onResetFilters(): Promise<void> {
           class="w-full"
           :mode="mode"
           :remaining="ai.remaining.value"
+          :budget-reached="ai.budgetReached.value"
+          :spend="ai.spend.value"
           :loading="mode === 'ai' ? ai.loading.value : store.loading"
           :valid="store.isQueryValid"
           @submit="submit"

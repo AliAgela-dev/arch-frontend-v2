@@ -119,7 +119,10 @@
           "missing": "Which students are missing a birth certificate?"
         },
         "readRecords": "Read {count} student record | Read {count} student records",
-        "studentRecord": "Student record"
+        "studentRecord": "Student record",
+        "budgetReached": "This month's AI budget is used up",
+        "spendOfBudget": "{spent} of {budget} this month",
+        "spendNoCap": "{spent} spent this month"
       },
       "modes": {
         "label": "How to search",
@@ -256,7 +259,10 @@
           "missing": "أي الطلاب تنقصهم شهادة الميلاد؟"
         },
         "readRecords": "لم تُقرأ سجلات | قُرئ سجل طالب واحد | قُرئ سجلا طالبين | قُرئت {count} سجلات طلاب | قُرئ {count} سجلًا | قُرئ {count} سجل",
-        "studentRecord": "سجل الطالب"
+        "studentRecord": "سجل الطالب",
+        "budgetReached": "نفدت ميزانية الذكاء الاصطناعي لهذا الشهر",
+        "spendOfBudget": "{spent} من {budget} هذا الشهر",
+        "spendNoCap": "أُنفق {spent} هذا الشهر"
       },
       "modes": {
         "label": "طريقة البحث",

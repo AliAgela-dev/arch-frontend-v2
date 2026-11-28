@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowUp, LoaderCircle, Search, Sparkles, X } from 'lucide-vue-next'
-import { QUERY_MAX_LENGTH, QUERY_MIN_LENGTH, type SearchPageMode } from '../types'
+import { QUERY_MAX_LENGTH, QUERY_MIN_LENGTH, type AskAiSpend, type SearchPageMode } from '../types'
 
 /**
  * The query box, in two looks so the mode is obvious without reading:
@@ -20,8 +20,12 @@ const props = defineProps<{
   /** Whether the trimmed query is within the length the backend accepts. */
   valid: boolean
   mode: SearchPageMode
-  /** AI questions left this hour (AI mode only). */
+  /** AI questions left today (AI mode only). */
   remaining?: number
+  /** This month's Ask AI budget is used up (AI mode only). */
+  budgetReached?: boolean
+  /** Super admins only: this month's spend and cap. */
+  spend?: AskAiSpend | null
 }>()
 
 const emit = defineEmits<{
@@ -34,7 +38,28 @@ const { t } = useI18n()
 
 const length = computed(() => props.modelValue.trim().length)
 const isAi = computed(() => props.mode === 'ai')
-const outOfQuestions = computed(() => isAi.value && (props.remaining ?? 0) <= 0)
+const outOfQuestions = computed(
+  () => isAi.value && (props.budgetReached || (props.remaining ?? 0) <= 0),
+)
+
+/** "Questions left today", or why none can be asked, plus the spend for super admins. */
+const usageText = computed(() => {
+  const count = props.remaining ?? 0
+  const main = props.budgetReached
+    ? t('search.ai.budgetReached')
+    : t('search.ai.remaining', { count }, count)
+  if (!props.spend) return main
+  const spent = formatUsd(props.spend.monthSpentUsd)
+  const spendText =
+    props.spend.monthlyBudgetUsd > 0
+      ? t('search.ai.spendOfBudget', { spent, budget: formatUsd(props.spend.monthlyBudgetUsd) })
+      : t('search.ai.spendNoCap', { spent })
+  return `${main} · ${spendText}`
+})
+
+function formatUsd(value: number): string {
+  return '$' + value.toFixed(value < 10 ? 2 : 0)
+}
 
 /**
  * Only complain once there is something to complain about.
@@ -130,7 +155,7 @@ function onInput(event: Event): void {
         class="font-sans text-xs"
         :class="outOfQuestions ? 'text-danger' : 'text-text-secondary'"
       >
-        {{ t('search.ai.remaining', { count: props.remaining ?? 0 }, props.remaining ?? 0) }}
+        {{ usageText }}
       </p>
       <p v-else-if="length > QUERY_MAX_LENGTH * 0.8" class="font-sans text-xs text-text-muted">
         {{ length }} / {{ QUERY_MAX_LENGTH }}

@@ -191,14 +191,26 @@ export interface AskAiAnswer {
   pagesSent: number
   /** Student records sent alongside the pages. */
   recordsSent: number
-  /** Questions left this hour. */
+  /** Questions left today. */
   remaining: number
+  /** This month's Ask AI budget is used up, for everyone. */
+  budgetReached: boolean
 }
 
 /** `GET /v1/search/ask/access`: whether to show the button at all. */
 export interface AskAiAccess {
   allowed: boolean
+  /** Questions left today. */
   remaining: number
+  /** This month's Ask AI budget is used up, for everyone. */
+  budgetReached: boolean
+  /** Super admins only: what Ask AI has cost this month, and the cap (0 = none). */
+  spend: AskAiSpend | null
+}
+
+export interface AskAiSpend {
+  monthSpentUsd: number
+  monthlyBudgetUsd: number
 }
 
 /** The search page's two modes: find pages and students, or ask the AI. */
