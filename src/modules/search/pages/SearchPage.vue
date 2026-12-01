@@ -2,7 +2,9 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { SearchX, Telescope } from 'lucide-vue-next'
+import { Download, SearchX, Telescope } from 'lucide-vue-next'
+import { readSessionRole } from '@/app/config/sessionRole'
+import AppButton from '@/shared/components/AppButton.vue'
 import AppEmptyState from '@/shared/components/AppEmptyState.vue'
 import AppErrorState from '@/shared/components/AppErrorState.vue'
 import { useToasts } from '@/shared/composables/useToasts'
@@ -15,6 +17,7 @@ import ParsedFilterChips from '../components/ParsedFilterChips.vue'
 import AiAnswerCard from '../components/AiAnswerCard.vue'
 import SearchModeSwitch from '../components/SearchModeSwitch.vue'
 import StudentMatchList from '../components/StudentMatchList.vue'
+import { searchApi } from '../api/searchApi'
 import { useAskAi } from '../composables/useAskAi'
 import { useSearchStore } from '../stores/useSearchStore'
 import type { ParsedFilterKey, SearchPageMode, StudentStatus } from '../types'
@@ -55,6 +58,42 @@ watch(mode, (next) => {
     // Private windows may refuse storage; the mode just is not remembered.
   }
 })
+
+/**
+ * An export is a bulk copy of student records leaving the system, so only
+ * archivists and super admins get the button — the same rule the API enforces
+ * (PipelinePolicy::exportSearch). Faculty staff can still search.
+ */
+const role = readSessionRole()
+const canExport = role === 'super_admin' || role === 'archivist'
+const exporting = ref(false)
+
+const hasResults = computed(() =>
+  store.meta?.mode === 'filtered' ? store.students.length > 0 : store.results.length > 0,
+)
+
+async function runExport(download: () => Promise<void>): Promise<void> {
+  if (exporting.value) return
+  exporting.value = true
+  try {
+    await download()
+    toasts.success(t('search.export.done'))
+  } catch (err) {
+    toasts.error(getApiErrorMessage(err, t('search.export.failed')))
+  } finally {
+    exporting.value = false
+  }
+}
+
+function exportResults(): void {
+  const input = store.lastInput
+  if (input) void runExport(() => searchApi.exportResults(input))
+}
+
+function exportAnswer(): void {
+  const result = ai.result.value
+  if (result) void runExport(() => searchApi.exportAskAnswer(ai.askedQuestion.value, result))
+}
 
 function submit(): void {
   if (mode.value === 'ai') void ai.ask(store.query)
@@ -199,14 +238,27 @@ async function onResetFilters(): Promise<void> {
       </div>
     </section>
 
-    <AiAnswerCard
-      v-if="mode === 'ai'"
-      :loading="ai.loading.value"
-      :error="ai.error.value"
-      :result="ai.result.value"
-      :question="ai.askedQuestion.value"
-      @example="askExample"
-    />
+    <template v-if="mode === 'ai'">
+      <AiAnswerCard
+        :loading="ai.loading.value"
+        :error="ai.error.value"
+        :result="ai.result.value"
+        :question="ai.askedQuestion.value"
+        @example="askExample"
+      />
+
+      <div
+        v-if="
+          canExport && !ai.loading.value && ai.result.value && ai.result.value.citations.length > 0
+        "
+        class="flex justify-end"
+      >
+        <AppButton variant="ghost" size="sm" :loading="exporting" @click="exportAnswer">
+          <Download class="w-4 h-4" />
+          {{ t('search.export.sources') }}
+        </AppButton>
+      </div>
+    </template>
 
     <template v-else>
       <SearchFiltersBar
@@ -241,7 +293,20 @@ async function onResetFilters(): Promise<void> {
                   })
             }}
           </p>
-          <SearchModeBadge :mode="store.meta.mode" :fallback-reason="store.meta.fallbackReason" />
+          <div class="flex flex-wrap items-center gap-2">
+            <AppButton
+              v-if="canExport && hasResults"
+              variant="ghost"
+              size="sm"
+              :loading="exporting"
+              :title="t('search.export.hint')"
+              @click="exportResults"
+            >
+              <Download class="w-4 h-4" />
+              {{ t('search.export.button') }}
+            </AppButton>
+            <SearchModeBadge :mode="store.meta.mode" :fallback-reason="store.meta.fallbackReason" />
+          </div>
         </div>
         <ParsedFilterChips
           v-if="store.meta.parsedFilters"

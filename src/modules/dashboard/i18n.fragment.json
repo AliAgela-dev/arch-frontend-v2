@@ -17,7 +17,8 @@
         "login": "Signed in",
         "failed_login": "Failed sign-in",
         "report_generated": "Report generated",
-        "report_downloaded": "Report downloaded"
+        "report_downloaded": "Report downloaded",
+        "search_exported": "Search results exported"
       }
     },
     "dashboard": {
@@ -160,7 +161,8 @@
         "login": "تسجيل دخول",
         "failed_login": "محاولة دخول فاشلة",
         "report_generated": "تم إنشاء تقرير",
-        "report_downloaded": "تم تنزيل تقرير"
+        "report_downloaded": "تم تنزيل تقرير",
+        "search_exported": "تم تصدير نتائج البحث"
       }
     },
     "dashboard": {

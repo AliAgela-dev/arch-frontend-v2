@@ -33,6 +33,8 @@ const SEARCH_ENDPOINT = '/v1/search'
 /** "Ask AI" — `AskArchiveController`. */
 const ASK_ENDPOINT = '/v1/search/ask'
 const ASK_ACCESS_ENDPOINT = '/v1/search/ask/access'
+const SEARCH_EXPORT_ENDPOINT = '/v1/search/export'
+const ASK_EXPORT_ENDPOINT = '/v1/search/ask/export'
 
 interface AskAiCitationResource {
   label: string
@@ -333,9 +335,65 @@ async function fetchAllPages(
   return rows
 }
 
+/**
+ * POSTs `body` and saves the response as a file. The server names the file in
+ * Content-Disposition; `fallback` is used only when that header is unreadable.
+ */
+async function downloadFile(url: string, body: unknown, fallback: string): Promise<void> {
+  const response = await http.post<Blob>(url, body, { responseType: 'blob' })
+  const disposition = String(response.headers['content-disposition'] ?? '')
+  const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)
+  const name = match?.[1] ? decodeURIComponent(match[1]) : fallback
+
+  const href = URL.createObjectURL(response.data)
+  const link = document.createElement('a')
+  link.href = href
+  link.download = name
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(href)
+}
+
 // ── Public API ─────────────────────────────────────────────────────────────
 
 export const searchApi = {
+  /**
+   * Downloads every result of a search as an Excel file. The server re-runs
+   * the search, so the file holds every match, not only the rows on screen;
+   * the page `limit` is dropped because it does not apply to an export.
+   * Archivists and super admins only.
+   */
+  exportResults: async (input: SearchQueryInput): Promise<void> => {
+    await downloadFile(
+      SEARCH_EXPORT_ENDPOINT,
+      toPayload({ ...input, limit: undefined }),
+      'search-results.xlsx',
+    )
+  },
+
+  /**
+   * Downloads the sources an Ask AI answer cited. Nothing is asked again: only
+   * the citations' ids are sent, and the server reads every name back itself.
+   */
+  exportAskAnswer: async (question: string, answer: AskAiAnswer): Promise<void> => {
+    await downloadFile(
+      ASK_EXPORT_ENDPOINT,
+      {
+        question: question.trim(),
+        answer: answer.answer,
+        citations: answer.citations.map((c) => ({
+          label: c.label,
+          kind: c.kind,
+          student_id: c.studentId ?? null,
+          student_document_id: c.studentDocumentId ?? null,
+          page_number: c.pageNumber,
+        })),
+      },
+      'ask-ai-sources.xlsx',
+    )
+  },
+
   /**
    * Runs a search. Never paginated: the endpoint returns at most `limit` rows
    * (default 20, max 100) in one shot, so there is no `page`/`per_page` to hand
