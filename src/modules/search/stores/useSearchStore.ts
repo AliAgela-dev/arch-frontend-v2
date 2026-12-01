@@ -11,6 +11,7 @@ import {
   type ParsedFilterKey,
   type SearchFilters,
   type SearchMeta,
+  type SearchQueryInput,
   type SearchResult,
   type SearchResultGroup,
   type StudentMatch,
@@ -85,6 +86,12 @@ export const useSearchStore = defineStore('search', () => {
   const students = ref<StudentMatch[]>([])
   const meta = ref<SearchMeta | null>(null)
   /**
+   * The search that produced the results on screen. The export sends this,
+   * not the live form, so a filter changed after searching cannot make the
+   * file disagree with what the user was looking at.
+   */
+  const lastInput = ref<SearchQueryInput | null>(null)
+  /**
    * Filters read from the query text that the user switched off by removing
    * their chip. They belong to one question: asking a new one starts clean.
    */
@@ -154,14 +161,16 @@ export const useSearchStore = defineStore('search', () => {
     lastQuery = trimmedQuery.value
 
     try {
-      const response = await searchApi.search({
+      const input: SearchQueryInput = {
         query: trimmedQuery.value,
         limit: limit.value,
-        filters: filters.value,
-        ignoreFilters: ignoredFilters.value,
-      })
+        filters: { ...filters.value },
+        ignoreFilters: [...ignoredFilters.value],
+      }
+      const response = await searchApi.search(input)
       if (currentRequest !== requestId) return false
 
+      lastInput.value = input
       results.value = response.results
       students.value = response.students
       meta.value = response.meta
@@ -286,6 +295,7 @@ export const useSearchStore = defineStore('search', () => {
     results,
     students,
     meta,
+    lastInput,
     ignoredFilters,
     loading,
     error,

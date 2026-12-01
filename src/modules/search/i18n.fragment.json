@@ -136,6 +136,13 @@
           "heading": "Ask the archive",
           "subtitle": "The AI reads the best-matching pages you can see and answers with a link to each one."
         }
+      },
+      "export": {
+        "button": "Export to Excel",
+        "hint": "Downloads every match, not only the results shown here.",
+        "sources": "Export sources to Excel",
+        "done": "Export downloaded.",
+        "failed": "The export could not be created. Try again."
       }
     }
   },
@@ -276,6 +283,13 @@
           "heading": "اسأل الأرشيف",
           "subtitle": "يقرأ الذكاء الاصطناعي أنسب الصفحات المتاحة لك ويجيب مع رابط لكل صفحة."
         }
+      },
+      "export": {
+        "button": "تصدير إلى Excel",
+        "hint": "يُنزّل كل النتائج المطابقة، وليس المعروضة هنا فقط.",
+        "sources": "تصدير المصادر إلى Excel",
+        "done": "تم تنزيل الملف.",
+        "failed": "تعذّر إنشاء ملف التصدير. حاول مرة أخرى."
       }
     }
   }

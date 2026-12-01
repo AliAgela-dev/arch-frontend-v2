@@ -181,7 +181,8 @@
       "login": "Signed in",
       "failed_login": "Failed sign-in",
       "report_generated": "Report generated",
-      "report_downloaded": "Report downloaded"
+      "report_downloaded": "Report downloaded",
+      "search_exported": "Search results exported"
     },
     "cancel": "Cancel",
     "clearSelection": "Clear selection",
@@ -1427,6 +1428,13 @@
         "heading": "Ask the archive",
         "subtitle": "The AI reads the best-matching pages you can see and answers with a link to each one."
       }
+    },
+    "export": {
+      "button": "Export to Excel",
+      "hint": "Downloads every match, not only the results shown here.",
+      "sources": "Export sources to Excel",
+      "done": "Export downloaded.",
+      "failed": "The export could not be created. Try again."
     }
   },
   "settings": {
